@@ -1,0 +1,143 @@
+// ================================
+// E-commerce Catalog with Nested Document Structure
+// ================================
+
+// Import required modules
+const mongoose = require('mongoose');
+
+// -------------------------------
+// 1️⃣ Connect to MongoDB
+// -------------------------------
+mongoose.connect('mongodb://127.0.0.1:27017/ecommerceDB', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+})
+  .then(() => console.log('✅ MongoDB Connected Successfully'))
+  .catch(err => console.error('❌ Connection Error:', err));
+
+// -------------------------------
+// 2️⃣ Define Product Schema with Nested Variants
+// -------------------------------
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true },
+  category: { type: String, required: true },
+  variants: [
+    {
+      color: String,
+      size: String,
+      stock: Number
+    }
+  ]
+});
+
+// -------------------------------
+// 3️⃣ Create Product Model
+// -------------------------------
+const Product = mongoose.model('Product', productSchema);
+
+// -------------------------------
+// 4️⃣ Main Function to Perform CRUD and Queries
+// -------------------------------
+async function run() {
+  try {
+    // Clear existing documents for clean start
+    await Product.deleteMany({});
+
+    // -------------------------------
+    // Insert Sample Products
+    // -------------------------------
+    await Product.insertMany([
+      {
+        name: "T-Shirt",
+        price: 499,
+        category: "Clothing",
+        variants: [
+          { color: "Red", size: "M", stock: 30 },
+          { color: "Blue", size: "L", stock: 20 },
+          { color: "Green", size: "S", stock: 10 }
+        ]
+      },
+      {
+        name: "Sneakers",
+        price: 2999,
+        category: "Footwear",
+        variants: [
+          { color: "White", size: "8", stock: 15 },
+          { color: "Black", size: "9", stock: 25 }
+        ]
+      },
+      {
+        name: "Smartwatch",
+        price: 4999,
+        category: "Electronics",
+        variants: [
+          { color: "Silver", size: "Standard", stock: 12 },
+          { color: "Black", size: "Standard", stock: 8 }
+        ]
+      }
+    ]);
+    console.log("✅ Sample Products Inserted\n");
+
+    // -------------------------------
+    // Retrieve All Products
+    // -------------------------------
+    const allProducts = await Product.find();
+    console.log("📦 All Products:");
+    console.log(allProducts, "\n");
+
+    // -------------------------------
+    // Filter Products by Category
+    // -------------------------------
+    const clothingProducts = await Product.find({ category: "Clothing" });
+    console.log("👕 Products in 'Clothing' Category:");
+    console.log(clothingProducts, "\n");
+
+    // -------------------------------
+    // Project Specific Fields (Name + Variant Colors Only)
+    // -------------------------------
+    const variantColors = await Product.find({}, { name: 1, "variants.color": 1, _id: 0 });
+    console.log("🎨 Product Names and Variant Colors:");
+    console.log(variantColors, "\n");
+
+    // -------------------------------
+    // Find Products with a Specific Variant (e.g., Black)
+    // -------------------------------
+    const blackVariants = await Product.find({ "variants.color": "Black" });
+    console.log("🖤 Products with 'Black' Variants:");
+    console.log(blackVariants, "\n");
+
+    // -------------------------------
+    // Update Example: Change stock for a specific product variant
+    // -------------------------------
+    await Product.updateOne(
+      { name: "Sneakers", "variants.color": "Black" },
+      { $set: { "variants.$.stock": 40 } }
+    );
+    console.log("🔄 Updated Stock for Black Sneakers\n");
+
+    // Verify update
+    const updatedSneakers = await Product.findOne({ name: "Sneakers" });
+    console.log("👟 Updated Sneakers Product:");
+    console.log(updatedSneakers, "\n");
+
+    // -------------------------------
+    // Delete Example: Remove a product
+    // -------------------------------
+    await Product.deleteOne({ name: "Smartwatch" });
+    console.log("🗑️ Deleted 'Smartwatch' Product\n");
+
+    const remainingProducts = await Product.find();
+    console.log("📋 Remaining Products After Deletion:");
+    console.log(remainingProducts, "\n");
+
+  } catch (error) {
+    console.error("❌ Error:", error);
+  } finally {
+    mongoose.connection.close();
+    console.log("🔚 MongoDB Connection Closed");
+  }
+}
+
+// Run the function
+run();
